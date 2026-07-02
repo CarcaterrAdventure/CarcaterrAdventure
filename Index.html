@@ -1,0 +1,514 @@
+﻿<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NUN ME SBULUGNA'</title>
+    <style>
+        /* Stile CRT / Terminale Retro */
+        body {
+            background-color: #000000;
+            color: #00ff33;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            margin: 0;
+            text-shadow: 0 0 5px #00ff33;
+        }
+
+        /* Effetto sfarfallio CRT leggero */
+        body::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 9999;
+            opacity: 0.8;
+            pointer-events: none;
+            background-size: 100% 4px, 6px 100%;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            font-size: 1.1em;
+            font-weight: normal;
+            margin-top: 0;
+            margin-bottom: 30px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        #schermata-intro {
+            line-height: 1.6;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+        }
+
+        #gioco {
+            display: none;
+        }
+
+        .descrizione {
+            line-height: 1.6;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            white-space: pre-line;
+        }
+
+        .opzioni {
+            max-width: 50%; /* Non supera la metà dello schermo */
+            float: left;
+            clear: both;
+            margin-bottom: 30px;
+        }
+
+        button {
+            background: transparent;
+            color: #00ff33;
+            border: 1px solid #00ff33;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            display: block;
+            width: 100%;
+            text-align: left;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1em;
+            cursor: pointer;
+            box-shadow: 0 0 3px #00ff33;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: #00ff33;
+            color: #000000;
+            box-shadow: 0 0 10px #00ff33;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px dashed #00ff33;
+            clear: both;
+            margin: 30px 0;
+        }
+
+        #inventario-sezione, #luoghi-visitati-sezione {
+            clear: both;
+            padding-top: 10px;
+        }
+
+        .lista-inventario, .lista-luoghi {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 0;
+            list-style: none;
+        }
+
+        .lista-inventario li {
+            border: 1px dotted #00ff33;
+            padding: 5px 10px;
+            font-size: 0.9em;
+        }
+
+        .btn-viaggio {
+            background: transparent;
+            color: #00ff33;
+            border: 1px dashed #00ff33;
+            padding: 5px 10px;
+            font-size: 0.9em;
+            cursor: pointer;
+            display: inline-block;
+            width: auto;
+        }
+
+        .btn-viaggio:hover {
+            background: #00ff33;
+            color: #000000;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- INTRODUZIONE INIZIALE -->
+    <div id="schermata-intro">
+        Mario Carcaterra è un uomo dai mille talenti: barbiere nella bottega di Salita San Pietro con il fratello Michele, ma anche pittore e straordinario polistrumentista autodidatta.
+        La sua vita si divide tra le melodie della sua fisarmonica, i profumi di brillantina e mare, l'amore per la moglie Ndunetta, i quattro figli e i bizzarri parenti che ospita nel suo suppenno.
+        Per sbarcare il lunario suona il pianoforte per gli inglesi alla Riva Sinistra o recita commedie napoletane al Don Bosco con gli amici Canestrini e Luisa Mira.
+        È la magica notte di Sant'Anna del 1956, e tra l'odore acre dei fumogeni per il finto incendio del Castello Aragonese e le note della sua musica, un destiny oscuro lo attende.
+        Preparati ad accompagnarlo tra i vicoli di Ischia, tra profumi di taralli, presepi e brezze marine, prima che i misteri si palesino nell'ombra della notte.
+        <br><br>
+        <button onclick="iniziaGioco()" style="max-width: 200px; text-align: center;">CONTINUA</button>
+    </div>
+
+    <!-- INTERFACCIA DI GIOCO -->
+    <div id="gioco">
+        <h1>NUN ME SBULUGNA'</h1>
+        <h2>ovvero: il mistero della notte di Sant'Anna</h2>
+        
+        <div id="testo-locazione" class="descrizione"></div>
+        
+        <div id="pulsanti-opzioni" class="opzioni"></div>
+        
+        <hr>
+        
+        <div id="inventario-sezione">
+            <h3>[ INVENTARIO ]</h3>
+            <ul id="oggetti-inventario" class="lista-inventario">
+                <li>Nessun oggetto nell'inventario.</li>
+            </ul>
+        </div>
+
+        <hr>
+
+        <div id="luoghi-visitati-sezione">
+            <h3>[ LUOGHI VISITATI (Clicca per tornare) ]</h3>
+            <div id="mappa-luoghi" class="lista-luoghi">
+                <span>Nessun luogo esplorato.</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Stato di gioco globale
+    let inventario = [];
+    let luoghiVisitati = new Set();
+    let statoCorrente = "salone";
+
+    // Nomi leggibili per la sezione mappa
+    const nomiLuoghi = {
+        salone: "Salone Barbiere",
+        salita_san_pietro: "Salita S. Pietro",
+        casa_mario: "Casa di Mario",
+        piazza_croce: "Piazza Croce",
+        via_roma: "Via Roma",
+        incrocio_tarallara: "Incrocio Tarallara",
+        spiaggia_san_pietro: "Spiaggia S. Pietro",
+        bar_binicucci: "Bar Binicucci",
+        ischia_ponte: "Ischia Ponte",
+        ponte_castello: "Ponte del Castello",
+        castello_ingresso: "Ingresso Castello",
+        cimitero_monache: "Cimitero Monache",
+        tetto_cattedrale: "Tetto Cattedrale",
+        piattaforma_galleggiante: "Rotondo Galleggiante",
+        cena_fuochisti: "Cena Fuochisti",
+        strada_mandra: "Strada della Mandra",
+        vittoria: "Fine Avventura"
+    };
+
+    // Mappa dei luoghi, delle descrizioni e delle azioni
+    const locazioni = {
+        salone: {
+            descrizione: "Ti trovi nel Salone da Barbiere sulla Salita di San Pietro. L'aria odora intensamente di brillantina Linetti, talco e schiuma da barba. Tuo fratello Michele sta pulendo i rasoi, sognando ad alta voce Parigi. C'è un via vai di clienti che discutono della festa di stasera.",
+            opzioni: [
+                { testo: "Parla con Michele", azione: () => mostraDialogo("Michele ti guarda con gli occhi lucidi: 'Mario, stasera dopo i fuochi d'artificio e il finto incendio al Castello, io preparo le valigie per Parigi! Ma prima dobbiamo fare un figurone. Non dimenticare la mia attrezzatura da fuochista!'") },
+                { testo: "Prendi una confezione di Quaquette", azione: () => raccogliOggetto("Quaquette (noccioline)", "salone") },
+                { testo: "Esci nella Salita di San Pietro", destinazione: "salita_san_pietro" }
+            ]
+        },
+        salita_san_pietro: {
+            descrizione: "Sei sulla Salita di San Pietro. L'odore del sugo domenicale dalle finestre si mescola al profumo dei limoni enormi portati da tua zia Ninina, la levatrice di Procida. Dal suppenno di casa senti le grida festose dei tuoi quattro figli e i lamenti di Zio Totore il pescatore.",
+            opzioni: [
+                { testo: "Entra in casa da Ndunetta e i parenti", destinazione: "casa_mario" },
+                { testo: "Torna nel Salone da Barbiere", destinazione: "salone" },
+                { testo: "Scendi verso Piazza Croce", destinazione: "piazza_croce" }
+            ]
+        },
+        casa_mario: {
+            descrizione: "La casa è un caos d'affetto. Ndunetta sta preparando i panni, Zia Ninina mette in mostra i suoi enormi limoni procidani e Zio Totore ripara una rete da pesca borbottando. Si sente odore di caffè sul fuoco. Noti un rotolo sul tavolo.",
+            opzioni: [
+                { testo: "Parla con Zia Ninina", azione: () => mostraDialogo("Zia Ninina ti bacia la guancia: 'Mario, Maestro mio! Prendi un limone, fa bene alla salute!'") },
+                { testo: "Prendi lo Spago", azione: () => raccogliOggetto("Spago", "casa_mario") },
+                { testo: "Prendi un Enorme Limone di Procida", azione: () => raccogliOggetto("Enorme Limone di Procida", "casa_mario") },
+                { testo: "Torna sulla Salita", destinazione: "salita_san_pietro" }
+            ]
+        },
+        piazza_croce: {
+            descrizione: "Piazza Croce. Un recente acquazzone estivo ha allagato i canaloni, e l'acqua riflette la luce verdeggiante dei lampioni. L'odore di terra bagnata è pungentissimo. Qui incontri Lunardo lo spazzino che pulisce con cura, e Patta' che applaude galantemente una signora che passa.",
+            opzioni: [
+                { testo: "Parla con Lunardo lo spazzino", azione: () => mostraDialogo("Lunardo si toglie il cappello e dice in modo forbito: 'Illustrissimo Maestro Carcaterra, la pluvia odierna ha rinfrescato gli animi, ma badate alle insidie della notte che si palesano nell'ombra.'") },
+                { testo: "Parla con Patta'", azione: () => mostraDialogo("Patta' ti guarda, si sistema i capelli impomatati e sorride indicando il vuoto: 'Che bella signora, Maestro! Evviva la processione!'") },
+                { testo: "Dirigiti verso Via Roma", destinazione: "via_roma" },
+                { testo: "Vai verso la Spiaggia di San Pietro", destinazione: "spiaggia_san_pietro" },
+                { testo: "Ritorna alla Salita di San Pietro", destinazione: "salita_san_pietro" }
+            ]
+        },
+        via_roma: {
+            descrizione: "Via Roma è il cuore del passeggio. C'è odore di cuoio e stoffe pregiate. Don Gennaro il commerciante espone i suoi tessuti eleganti, mentre Failina a pustera osserva i passanti stringendo una borsa di lettere.",
+            opzioni: [
+                { testo: "Parla con Don Gennaro", azione: () => mostraDialogo("Don Gennaro sussurra: 'Maestro Carcaterra, so i segreti di tutte le casalinghe di questo borgo... stasera state attento, l'aria è strana.'") },
+                { testo: "Parla con Failina a pustera", azione: () => mostraDialogo("Failina ti dice confidenzialmente: 'Mario, tuo fratello Michele è troppo agitato per questa festa. E tu pensa a suonare bene quel pianoforte!'") },
+                { testo: "Prendi un Pezzo di stoffa elegante", azione: () => raccogliOggetto("Pezzo di stoffa elegante", "via_roma") },
+                { testo: "Incrocio del muretto (La Tarallara)", destinazione: "incrocio_tarallara" },
+                { testo: "Torna a Piazza Croce", destinazione: "piazza_croce" }
+            ]
+        },
+        incrocio_tarallara: {
+            descrizione: "All'angolo dell'incrocio di Via Roma, sul 'muretto degli sfaticati', siede la Tarallara, circondata dal profumo irresistibile di tortani col pepe e castagne allesse. Il nipote l'aiuta e il cane Zulu' scodinzola. Poco distante, Mangiasuonno controlla la zona con lo sguardo severo da boss dei canaloni.",
+            opzioni: [
+                { testo: "Parla con la Tarallara", azione: () => mostraDialogo("La Tarallara ti sorride gentile: 'Maestro, prendi qualcosa per la serata!'") },
+                { testo: "Prendi una Palla di Zazza'", azione: () => raccogliOggetto("Palla di Zazza'", "incrocio_tarallara") },
+                { testo: "Prendi i Pacia Pacia", azione: () => raccogliOggetto("Pacia Pacia della Tarallara", "incrocio_tarallara") },
+                { testo: "Parla con Mangiasuonno", azione: () => mostraDialogo("Mangiasuonno borbotta toccandosi le tasche piene di strane polverine per il pane: 'La spiaggia è tranquilla Carcaterra, ma non svegliare chi dorme.'") },
+                { testo: "Vai al Bar Binicucci", destinazione: "bar_binicucci" },
+                { testo: "Torna su Via Roma", destinazione: "via_roma" }
+            ]
+        },
+        spiaggia_san_pietro: {
+            descrizione: "La Spiaggia di San Pietro. L'odore salmastro del mare si unisce a quello delle reti stese. Sulla sabbia, 'u Merican e Peppe Varchetta giocano animatamente a pallone usando remi piantati come pali e vecchie reti come porte. C'è una barchetta pronta a riva.",
+            opzioni: [
+                { testo: "Guarda la partita", azione: () => mostraDialogo("'u Merican calcia un pallone sgonfio gridando a Peppe Varchetta, ignorando completamente il resto del mondo.") },
+                { testo: "Sali sulla barchetta per andare alla Piattaforma Galleggiante", azione: () => controllaBarchetta() },
+                { testo: "Torna a Piazza Croce", destinazione: "piazza_croce" }
+            ]
+        },
+        bar_binicucci: {
+            descrizione: "All'interno del Bar Binicucci l'odore di caffè espresso e liquori riempie la sala. Al tavolino ci sono Cesco d'Ambra il filosofo e Cenzino Di Meglio che discute di vigne e spettacoli. Tra i bicchieri sul bancone, noti un riflesso metallico lucente.",
+            opzioni: [
+                { testo: "Parla con Cesco d'Ambra", azione: () => mostraDialogo("Cesco ti guarda profondo: 'Mario, l'uomo cerca la luce nei fuochi d'artificio, ma dimentica che la vera bestia si nasconde nell'oscurità del suo stesso sangue.'") },
+                { testo: "Parla con Cenzino Di Meglio", azione: () => mostraDialogo("Cenzino esclama: 'Maestro Carcaterra! Il vino di via Acquedotto è pronto, stasera lo bberemo sul rotondo galleggiante!'") },
+                { testo: "Prendi la Forchetta d'Argento", azione: () => raccogliOggetto("Forchetta d'Argento", "bar_binicucci") },
+                { testo: "Prendi un Cavatappi dal bancone", azione: () => raccogliOggetto("Cavatappi", "bar_binicucci") },
+                { testo: "Prosegui verso Ischia Ponte", destinazione: "ischia_ponte" },
+                { testo: "Torna all'incrocio della Tarallara", destinazione: "incrocio_tarallara" }
+            ]
+        },
+        ischia_ponte: {
+            descrizione: "Sei alle porte del borgo di Ischia Ponte. L'odore del pane fresco invade la strada. Qui incontri Boccia, il vero sindaco morale del borgo, che mostra fiero il suo pane esotico esportato in tutto il mondo. Accanto a lui, Culetta urla frasi sconnesse contro i potenti.",
+            opzioni: [
+                { testo: "Parla con Boccia", azione: () => mostraDialogo("Boccia ti offre un pezzo di pane: 'Maestro Carcaterra, nutriti! Questo pane unisce i popoli, altro che la politica di Enzo Mazzella!'") },
+                { testo: "Parla con Culetta", azione: () => mostraDialogo("Culetta ti guarda fisso, poi urla verso il comune: 'Olimpia non piangere! Siete tutti venduti!'") },
+                { testo: "Prendi un Pezzo di Pane di Boccia", azione: () => raccogliOggetto("Pane esotico di Boccia", "ischia_ponte") },
+                { testo: "Prendi Minibotte / Miniciccioli", azione: () => raccogliOggetto("Minibotte miniciccioli", "ischia_ponte") },
+                { testo: "Vai sul Ponte del Castello Aragonese", destinazione: "ponte_castello" },
+                { testo: "Torna al Bar Binicucci", destinazione: "bar_binicucci" }
+            ]
+        },
+        ponte_castello: {
+            descrizione: "Sul ponte di pietra che conduce al Castello Aragonese. Il vento fischia forte e l'odore dell'acqua di mare profonda ti dà un brivido. C'è Topolino d'Ischia, l'artista stravagante, con la giacca completamente ricoperta di portachiavi tintinnanti. C'è anche Costantino il pirata.",
+            opzioni: [
+                { testo: "Parla con Topolino d'Ischia", azione: () => mostraDialogo("Topolino scuote la giacca facendo un baccano infernale: 'Maestro! Scegli una chiave, ma la chiave del cuore non si vende!'") },
+                { testo: "Parla con Costantino il pirata", azione: () => mostraDialogo("Costantino, dondolandosi sulla sua unica gamba, esclama: 'Ammore muorto, 'o pilo d''a femmena smuove 'o munno! (L'amore devoto e il fascino femminile muovono l'universo!)'") },
+                { testo: "Prendi un Portachiavi vecchio", azione: () => raccogliOggetto("Portachiavi vecchio", "ponte_castello") },
+                { testo: "Entra nel Castello Aragonese", destinazione: "castello_ingresso" },
+                { testo: "Torna a Ischia Ponte", destinazione: "ischia_ponte" }
+            ]
+        },
+        castello_ingresso: {
+            descrizione: "Sei nell'antico androne del Castello Aragonese. L'odore di muffa secolare, pietra bagnata e storia ti avvolge. C'è una Canna lunga per micce da fuochi d'artificio appoggiata alla parete rocciosa.",
+            opzioni: [
+                { testo: "Prendi la Canna lunga per micce", azione: () => raccogliOggetto("Canna lunga per micce", "castello_ingresso") },
+                { testo: "Sali al Cimitero delle Monache", destinazione: "cimitero_monache" },
+                { testo: "Sali sul Tetto della Cattedrale del Castello", destinazione: "tetto_cattedrale" },
+                { testo: "Torna sul Ponte", destinazione: "ponte_castello" }
+            ]
+        },
+        cimitero_monache: {
+            descrizione: "Il Cimitero delle Monache Clarisse. L'odore di polvere e antico incenso è soffocante. Sulle sedie di pietra dove venivano 'scolate' le monache defunte, appare la figura di Madre Restituta la monaca scolata. Poco distante, per terra, noti un antico bastone di legno.",
+            opzioni: [
+                { testo: "Parla con Madre Restituta", azione: () => mostraDialogo("Il fantasma sussurra in italiano arcaico: 'O mortale Carcaterra, colui che doma il foco deve unire l'argento al fusto per scacciare la bestia che ulula nel petto dell'uomo.'") },
+                { testo: "Prendi il Bastone Volante di San Giovan Giuseppe", azione: () => raccogliOggetto("Bastone volante di San Giovan Giuseppe", "cimitero_monache") },
+                { testo: "Prendi un Vecchio Rosario", azione: () => raccogliOggetto("Vecchio Rosario", "cimitero_monache") },
+                { testo: "Torna all'ingresso del Castello", destinazione: "castello_ingresso" }
+            ]
+        },
+        tetto_cattedrale: {
+            descrizione: "Sei sul tetto della Cattedrale del Castello, il punto più alto. Da qui si domina tutta la baia. L'aria profuma di zolfo e salsedine. C'è la postazione dei fuochi d'artificio per la mezzanotte.",
+            opzioni: [
+                { testo: "Prendi dei Fiammiferi da fuochista", azione: () => raccogliOggetto("Fiammiferi da fuochista", "tetto_cattedrale") },
+                { testo: "Scendi all'ingresso del Castello", destinazione: "castello_ingresso" }
+            ]
+        },
+        piattaforma_galleggiante: {
+            descrizione: "Ti trovi sul 'rotondo' galleggiante in mezzo alla baia. Sopra c'è un magnifico pianoforte a coda. L'odore di mare aperto è fortissimo. Qui incontri Francesco Tutto Fresco che conta un enorme mazzo di banconote, reduce dai suoi affari internazionali di baccalà.",
+            opzioni: [
+                { testo: "Parla con Francesco Tutto Fresco", azione: () => mostraDialogo("Francesco solleva le banconote: 'Maestro Carcaterra, il baccalà rende bene, ma stasera la vera ricchezza è la vostra musica! Suonate!'") },
+                { testo: "Siediti al pianoforte e suona", azione: () => avviaConcerto() },
+                { testo: "Torna alla Spiaggia di San Pietro con la barca", destinazione: "spiaggia_san_pietro" }
+            ]
+        },
+        cena_fuochisti: {
+            descrizione: "È passata la mezzanotte! Il concerto sul rotondo e il finto incendio del Castello con i fumogeni rossi sono stati un successo trionfale. Sei sulla banchina con i fuochisti e tuo fratello Michele. State cenando dopo le fatiche. L'odore di pasta e fagioli e vino riempie l'aria. Sul tavolo noti dei piatti ordinati.",
+            opzioni: [
+                { testo: "Prendi un Piatto di ceramica", azione: () => raccogliOggetto("Piatto di ceramica", "cena_fuochisti") },
+                { testo: "Saluta tutti e incamminati verso casa (Strada della Mandra)", destinazione: "strada_mandra" }
+            ]
+        },
+        strada_mandra: {
+            descrizione: "La nebbia della notte si alza sulla Strada della Mandra, la via del ritorno a casa. L'odore dolce dei gelsomini notturni è squarciato da un odore selvatico, ferino e spaventoso. Un'enorme ombra pelosa blocca la strada: è il LUPO VLUMMNAR (un Lupo Mannaro)! I suoi occhi brillano rossi d'orrore.",
+            opzioni: [
+                { testo: "Parla con il Lupo Vlummnar", azione: () => parlaConLupo() },
+                { testo: "Combina Spago, Canna Lunga e Forchetta d'Argento", azione: () => costruisciLancia() },
+                { testo: "Pungi il Lupo con la Forchetta legata alla Canna", azione: () => pungiLupo() },
+                { testo: "Scappa verso la zona della cena dei fuochisti", destinazione: "cena_fuochisti" }
+            ]
+        },
+        vittoria: {
+            descrizione: "Il Lupo Vlummnar, punto dalla forchetta d'argento, emette un lungo gemito. La pelliccia scompare, gli artigli si ritraggono... Davanti a te si rivela un anziano della Mandra, un buon padre di famiglia e lavoratore affetto da quella terribile condanna. Ti guarda grato, sussurrando un ultimo 'Grazie, Maestro'.\n\nMario Carcaterra, col cuore che batte per l'emozione ma finalmente sereno, cammina sotto le stelle e torna a casa dal calore di Ndunetta, dei suoi figli e della sua musica.\n\nHAI VINTO! Il mistero della notte di Sant'Anna è risolto.",
+            opzioni: []
+        }
+    };
+
+    // Funzione iniziale
+    function iniziaGioco() {
+        document.getElementById("schermata-intro").style.display = "none";
+        document.getElementById("gioco").style.display = "block";
+        aggiornaSchermata();
+    }
+
+    // Aggiorna l'interfaccia di gioco
+    function aggiornaSchermata() {
+        // Aggiunge il luogo corrente alla mappa dei visitati (escluso lo stato finale)
+        if (statoCorrente !== "vittoria") {
+            luoghiVisitati.add(statoCorrente);
+        }
+
+        const loc = locazioni[statoCorrente];
+        document.getElementById("testo-locazione").innerText = loc.descrizione;
+        
+        const areaOpzioni = document.getElementById("pulsanti-opzioni");
+        areaOpzioni.innerHTML = ""; // Svuota i bottoni precedenti
+        
+        loc.opzioni.forEach(opzione => {
+            // Controlli specifici visibilità bottoni della lancia
+            if (opzione.testo.includes("Pungi il Lupo") && !inventario.includes("Forchetta legata alla Canna")) {
+                return; 
+            }
+            if (opzione.testo.includes("Combina Spago") && inventario.includes("Forchetta legata alla Canna")) {
+                return;
+            }
+
+            const btn = document.createElement("button");
+            btn.innerText = opzione.testo;
+            btn.onclick = () => {
+                if (opzione.destinazione) {
+                    statoCorrente = opzione.destinazione;
+                    aggiornaSchermata();
+                } else if (opzione.azione) {
+                    opzione.azione();
+                }
+            };
+            areaOpzioni.appendChild(btn);
+        });
+
+        aggiornaInventarioUI();
+        aggiornaLuoghiVisitatiUI();
+    }
+
+    // Controllo blocco barchetta su Spiaggia San Pietro
+    function controllaBarchetta() {
+        const haSpago = inventario.includes("Spago");
+        const haCanna = inventario.includes("Canna lunga per micce");
+        const haForchetta = inventario.includes("Forchetta d'Argento");
+
+        if (haSpago && haCanna && haForchetta) {
+            statoCorrente = "piattaforma_galleggiante";
+            aggiornaSchermata();
+        } else {
+            alert("Ti mancano oggetti essenziali, prova più tardi");
+        }
+    }
+
+    // Gestione Inventario UI
+    function aggiornaInventarioUI() {
+        const lista = document.getElementById("oggetti-inventario");
+        lista.innerHTML = "";
+        if (inventario.length === 0) {
+            lista.innerHTML = "<li>Nessun oggetto nell'inventario.</li>";
+        } else {
+            inventario.forEach(item => {
+                const li = document.createElement("li");
+                li.innerText = item;
+                lista.appendChild(li);
+            });
+        }
+    }
+
+    // Gestione Luoghi Visitati UI (Mappa cliccabile)
+    function aggiornaLuoghiVisitatiUI() {
+        const areaMappa = document.getElementById("mappa-luoghi");
+        areaMappa.innerHTML = "";
+
+        if (luoghiVisitati.size === 0) {
+            areaMappa.innerHTML = "<span>Nessun luogo esplorato.</span>";
+            return;
+        }
+
+        luoghiVisitati.forEach(idLuogo => {
+            if (idLuogo === statoCorrente) {
+                const span = document.createElement("span");
+                span.style.border = "1px solid #00ff33";
+                span.style.padding = "5px 10px";
+                span.innerText = nomiLuoghi[idLuogo] + " (Qui)";
+                areaMappa.appendChild(span);
+            } else {
+                const btnLuogo = document.createElement("button");
+                btnLuogo.className = "btn-viaggio";
+                btnLuogo.innerText = nomiLuoghi[idLuogo];
+                btnLuogo.onclick = () => {
+                    statoCorrente = idLuogo;
+                    aggiornaSchermata();
+                };
+                areaMappa.appendChild(btnLuogo);
+            }
+        });
+    }
+
+    // Funzione generica per raccogliere oggetti
+    function raccogliOggetto(nomeOggetto, locId) {
+        if (!inventario.includes(nomeOggetto)) {
+            inventario.push(nomeOggetto);
+            alert("Hai raccolto: " + nomeOggetto);
+            locazioni[locId].opzioni = locazioni[locId].opzioni.filter(o => !o.testo.includes(nomeOggetto));
+            aggiornaSchermata();
+        }
+    }
+
+    // Logiche e dialoghi
+    function mostraDialogo(testo) {
+        alert(testo);
+    }
+
+    // Avvia Concerto
+    function avviaConcerto() {
+        alert("Ti siedi al pianoforte sul rotondo galleggiante. Le tue mani volano sui tasti, la fisarmonica e il violino ideali risuonano nel cuore della baia. Il pubblico dalle barche allegoriche applaude estasiato! È il momento dei fuochi e del finto incendio del castello!");
+        statoCorrente = "cena_fuochisti";
+        aggiornaSchermata();
+    }
+
+    function parlaConLupo() {
+        alert("Il Lupo Vlummnar si copre il volto peloso con le zampe artigliate, ringhia terrorizzato e vergognato, e ti dice con voce roca: 'Nun me sbulugha'!' (Non rivelare a nessuno chi sono!). Ti rendi conto che non vuole ucciderti, ma è prigioniero della sua stessa maledizione.");
+    }
+
+    function costruisciLancia() {
+        if (inventario.includes("Spago") && inventario.includes("Canna lunga per micce") && inventario.includes("Forchetta d'Argento")) {
+            inventario = inventario.filter(i => i !== "Spago" && i !== "Canna lunga per micce" && i !== "Forchetta d'Argento");
+            inventario.push("Forchetta legata alla Canna");
+            alert("Con maestria ingegnosa, usi lo Spago per legare saldamente la Forchetta d'Argento in cima alla Canna lunga per micce. Hai creato lo strumento perfetto per salvare l'uomo!");
+            aggiornaSchermata();
+        } else {
+            alert("Ti mancano i componenti necessari. Ti servono lo Spago, la Canna Lunga e la Forchetta d'Argento.");
+        }
+    }
+
+    function pungiLupo() {
+        if (inventario.includes("Forchetta legata alla Canna")) {
+            alert("Prendi coraggio, Maestro Carcaterra! Con un colpo rapido e preciso pungi il Lupo Vlummnar sulla fronte usando la forchetta d'argento legata alla canna!");
+            statoCorrente = "vittoria";
+            aggiornaSchermata();
+        }
+    }
+</script>
+
+</body>
+</html>
